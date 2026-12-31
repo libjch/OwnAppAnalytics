@@ -1,0 +1,10 @@
+.DS_Store
+.build/
+build/
+.swiftpm/
+.aws-sam/
+__pycache__/
+xcuserdata/
+# Your own deployment settings
+server/samconfig.toml
+dynamodb-local-metadata.json

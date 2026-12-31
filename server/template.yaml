@@ -1,0 +1,267 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: OwnAppAnalytics - self-hosted app analytics (collection, private page, one DynamoDB table).
+
+Parameters:
+  Name:
+    Type: String
+    Default: ownappanalytics
+    AllowedPattern: "^[a-z][a-z0-9-]{1,40}$"
+    Description: Name of the function, the table and the API.
+  Apps:
+    Type: String
+    AllowedPattern: "^[a-z][a-z0-9-]{0,39}(,[a-z][a-z0-9-]{0,39})*$"
+    Description: Accepted apps, separated by commas. Example - my-app,my-other-app
+  KeepDays:
+    Type: Number
+    Default: 427
+    MinValue: 60
+    Description: Batches are deleted this many days after their day, users this many days after their last visit (427 = 14 months).
+  MaxBatchesPerDay:
+    Type: Number
+    Default: 50000
+    Description: Batches accepted per app and per day. Bounds the cost if someone floods the public address.
+  RequestsPerSecond:
+    Type: Number
+    Default: 5
+    MinValue: 1
+    Description: For all devices together. Beyond it the API answers 429 without running the function, and the apps try again later.
+  Burst:
+    Type: Number
+    Default: 20
+    MinValue: 1
+    Description: Requests accepted at once, above RequestsPerSecond.
+  SignInDomain:
+    Type: String
+    AllowedPattern: "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$"
+    Description: First part of the address of the sign-in page, unique in the AWS region. Example - my-company-analytics
+
+Resources:
+  Table:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Ref Name
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+      TimeToLiveSpecification: {AttributeName: ttl, Enabled: true}
+
+  # No access log: IP addresses are never written.
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      Name: !Ref Name
+      DefaultRouteSettings:
+        ThrottlingRateLimit: !Ref RequestsPerSecond
+        ThrottlingBurstLimit: !Ref Burst
+
+  Function:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Ref Name
+      CodeUri: src/
+      Handler: handler.handler
+      Runtime: python3.14
+      Architectures: [arm64]
+      MemorySize: 256
+      # Erasing a user reads each of their active days. The gateway gives up after 30 seconds.
+      Timeout: 29
+      LoggingConfig: {LogGroup: !Ref Logs}
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref Table
+          APPS: !Ref Apps
+          KEEP_DAYS: !Ref KeepDays
+          MAX_BATCHES_PER_DAY: !Ref MaxBatchesPerDay
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:UpdateItem, dynamodb:PutItem, dynamodb:GetItem, dynamodb:Query, dynamodb:BatchWriteItem]
+              Resource: !GetAtt Table.Arn
+      Events:
+        Batch:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Method: POST, Path: /v1/batch}
+        Erase:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Method: POST
+            Path: /v1/erase
+            # Rare and slower: a flood here must not cost more than on the other address.
+            RouteSettings: {ThrottlingRateLimit: 1, ThrottlingBurstLimit: 5}
+
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${Name}"
+      RetentionInDays: 7
+
+  # The private page. An API of its own: a flood of the public address does not close it.
+  PageApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${Name}-page"
+      ProtocolType: HTTP
+
+  PageStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref PageApi
+      StageName: $default
+      AutoDeploy: true
+      DefaultRouteSettings: {ThrottlingRateLimit: 5, ThrottlingBurstLimit: 20}
+
+  PageIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref PageApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt PageFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  # The numbers: only with a token of the user pool below.
+  ReportRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PageApi
+      RouteKey: GET /v1/report
+      Target: !Sub "integrations/${PageIntegration}"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref PageAuthorizer
+
+  # The files of the page, without any number: they are what sends to the sign-in.
+  FilesRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PageApi
+      RouteKey: GET /{file+}
+      Target: !Sub "integrations/${PageIntegration}"
+
+  HomeRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref PageApi
+      RouteKey: GET /
+      Target: !Sub "integrations/${PageIntegration}"
+
+  PageAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref PageApi
+      Name: sign-in
+      AuthorizerType: JWT
+      IdentitySource: [$request.header.Authorization]
+      JwtConfiguration:
+        Audience: [!Ref SignInClient]
+        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"
+
+  PagePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref PageFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${PageApi}/*"
+
+  PageFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${Name}-page"
+      CodeUri: src/
+      Handler: report.handler
+      Runtime: python3.14
+      Architectures: [arm64]
+      # Adds up the batches of 90 days.
+      MemorySize: 1024
+      Timeout: 29
+      LoggingConfig: {LogGroup: !Ref PageLogs}
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref Table
+          APPS: !Ref Apps
+          SIGN_IN_URL: !Sub "https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com"
+          SIGN_IN_CLIENT: !Ref SignInClient
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !GetAtt Table.Arn
+
+  PageLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${Name}-page"
+      RetentionInDays: 7
+
+  # Who can read the numbers. Nobody can sign up: accounts are created by the owner (README).
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Ref Name
+      UserPoolTier: ESSENTIALS
+      UserPoolTags: {Application: OwnAppAnalytics}
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+        InviteMessageTemplate:
+          EmailSubject: OwnAppAnalytics
+          EmailMessage: !Sub "Your analytics page: https://${PageApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}<br>Email: {username}<br>Temporary password, valid for 7 days: {####}"
+      AccountRecoverySetting: {RecoveryMechanisms: [{Name: verified_email, Priority: 1}]}
+      Policies:
+        PasswordPolicy: {MinimumLength: 14, TemporaryPasswordValidityDays: 7, RequireLowercase: false, RequireUppercase: false, RequireNumbers: false, RequireSymbols: false}
+        SignInPolicy: {AllowedFirstAuthFactors: [PASSWORD, WEB_AUTHN]}
+      WebAuthnUserVerification: required
+
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      Domain: !Ref SignInDomain
+      ManagedLoginVersion: 2
+
+  SignInClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: page
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      PreventUserExistenceErrors: ENABLED
+      SupportedIdentityProviders: [COGNITO]
+      ExplicitAuthFlows: [ALLOW_USER_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      # Not aws.cognito.signin.user.admin: the token reads the page and changes nothing in the account.
+      AllowedOAuthScopes: [openid]
+      CallbackURLs: [!Sub "https://${PageApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/"]
+      LogoutURLs: [!Sub "https://${PageApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/"]
+      AccessTokenValidity: 12
+      IdTokenValidity: 12
+      TokenValidityUnits: {AccessToken: hours, IdToken: hours}
+
+  SignInStyle:
+    Type: AWS::Cognito::ManagedLoginBranding
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientId: !Ref SignInClient
+      UseCognitoProvidedValues: true
+
+Outputs:
+  Endpoint:
+    Description: Value of `endpoint` in the app.
+    Value: !Sub "https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}"
+  Page:
+    Description: The private page.
+    Value: !Sub "https://${PageApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/"
+  UserPoolId:
+    Description: To create the accounts that can read the page.
+    Value: !Ref UserPool
+  TableName:
+    Value: !Ref Table

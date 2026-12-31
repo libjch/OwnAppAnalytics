@@ -1,0 +1,31 @@
+{
+  "v": 1,
+  "app": "demo",
+  "batch": "9f1c2d3e-4b5a-4c6d-8e7f-001122334455",
+  "user": "3b7a0c52-6c1e-4b7e-9a55-0f6f0d1c2a11",
+  "install": "c2105a9e-1f0b-4a43-8d7a-5b1e8f2c7d22",
+  "day": "2027-01-05",
+  "utcOffset": 60,
+  "firstOfDay": true,
+  "context": {
+    "platform": "ios",
+    "device": "iphone",
+    "model": "iPhone18,1",
+    "os": "27.3",
+    "version": "1.5 (39)",
+    "channel": "testflight",
+    "language": "fr",
+    "country": "BE",
+    "sdk": "0.1.0"
+  },
+  "userProperties": {
+    "plan": "trial"
+  },
+  "events": [
+    {
+      "name": "session_start",
+      "time": 1799105400,
+      "session": "a1b2c3d4"
+    }
+  ]
+}
