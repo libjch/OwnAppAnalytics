@@ -80,12 +80,26 @@ account for each person who may read it. They receive an email, and can then use
 aws cognito-idp admin-create-user --user-pool-id <UserPoolId> --username you@example.com --desired-delivery-mediums EMAIL --user-attributes Name=email,Value=you@example.com Name=email_verified,Value=true
 ```
 
+### Your own addresses
+
+Optional, with a Route 53 zone. The server is deployed once and stays the same: each address is only another way in, for
+the collection or for the page, on as many domains as you want. One per project, for example.
+
+```bash
+aws cloudformation deploy --template-file domain.yaml --stack-name ownappanalytics-events --parameter-overrides Domain=events.example.com HostedZoneId=<zone> ApiId=<EndpointApiId>
+aws cloudformation deploy --template-file domain.yaml --stack-name ownappanalytics-stats --parameter-overrides Domain=stats.example.com HostedZoneId=<zone> ApiId=<PageApiId>
+```
+
+Then give the addresses of the page to the sign-in, in `PageUrls`, and deploy the server again. With an address of your
+own in your apps, you can move the server later without publishing them again.
+
 `server/deploy-role.sh` creates a role limited to this project, if other things live in your account.
 
 | Parameter | Default | |
 |---|---|---|
 | `Apps` | | Accepted apps, separated by commas |
 | `SignInDomain` | | First part of the address of the sign-in page, unique in the region |
+| `PageUrls` | | Your own addresses for the page, separated by commas: `https://stats.example.com/` |
 | `Name` | `ownappanalytics` | Name of the function, the table and the API |
 | `KeepDays` | 427 | 14 months. Batches are deleted after this time, users this long after their last visit |
 | `MaxBatchesPerDay` | 50000 | Per app. Raise it if you have more users |

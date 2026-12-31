@@ -35,6 +35,13 @@ Parameters:
     Type: String
     AllowedPattern: "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$"
     Description: First part of the address of the sign-in page, unique in the AWS region. Example - my-company-analytics
+  PageUrls:
+    Type: CommaDelimitedList
+    Default: ""
+    Description: Your own addresses for the page (domain.yaml), if any. Example - https://stats.example.com/
+
+Conditions:
+  HasPageUrls: !Not [!Equals [!Join ["", !Ref PageUrls], ""]]
 
 Resources:
   Table:
@@ -213,7 +220,9 @@ Resources:
         AllowAdminCreateUserOnly: true
         InviteMessageTemplate:
           EmailSubject: OwnAppAnalytics
-          EmailMessage: !Sub "Your analytics page: https://${PageApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}<br>Email: {username}<br>Temporary password, valid for 7 days: {####}"
+          EmailMessage: !Sub
+            - "Your analytics page: ${Urls}<br>Email: {username}<br>Temporary password, valid for 7 days: {####}"
+            - Urls: !If [HasPageUrls, !Join [" or ", !Ref PageUrls], !Sub "https://${PageApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/"]
       AccountRecoverySetting: {RecoveryMechanisms: [{Name: verified_email, Priority: 1}]}
       Policies:
         PasswordPolicy: {MinimumLength: 14, TemporaryPasswordValidityDays: 7, RequireLowercase: false, RequireUppercase: false, RequireNumbers: false, RequireSymbols: false}
@@ -240,8 +249,14 @@ Resources:
       AllowedOAuthFlows: [code]
       # Not aws.cognito.signin.user.admin: the token reads the page and changes nothing in the account.
       AllowedOAuthScopes: [openid]
-      CallbackURLs: [!Sub "https://${PageApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/"]
-      LogoutURLs: [!Sub "https://${PageApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/"]
+      CallbackURLs: !If
+        - HasPageUrls
+        - !Split [",", !Join [",", [!Sub "https://${PageApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/", !Join [",", !Ref PageUrls]]]]
+        - [!Sub "https://${PageApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/"]
+      LogoutURLs: !If
+        - HasPageUrls
+        - !Split [",", !Join [",", [!Sub "https://${PageApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/", !Join [",", !Ref PageUrls]]]]
+        - [!Sub "https://${PageApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/"]
       AccessTokenValidity: 12
       IdTokenValidity: 12
       TokenValidityUnits: {AccessToken: hours, IdToken: hours}
@@ -260,6 +275,12 @@ Outputs:
   Page:
     Description: The private page.
     Value: !Sub "https://${PageApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/"
+  EndpointApiId:
+    Description: For domain.yaml, to receive on an address of your own.
+    Value: !Ref Api
+  PageApiId:
+    Description: For domain.yaml, to show the page on an address of your own.
+    Value: !Ref PageApi
   UserPoolId:
     Description: To create the accounts that can read the page.
     Value: !Ref UserPool
