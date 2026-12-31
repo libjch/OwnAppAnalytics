@@ -3,48 +3,48 @@
 import MODELS from "./models.js";
 import { access, addPasskey, signOut } from "./sign-in.js";
 
+// The words of Google Analytics 4, in both languages, wherever the measure is the same.
 const FR = {
-  "Usage of": "Usage de", "Invented data": "Données inventées", "Today": "Aujourd'hui", "Return": "Retour",
-"Features": "Fonctions", "Last 7 days": "7 derniers jours",
-  "Last 30 days": "30 derniers jours", "Last 90 days": "90 derniers jours", "Channel": "Canal", "Version": "Version", "Country": "Pays", "Device": "Appareil",
-  "Users": "Utilisateurs", "Visits": "Visites", "Time per user": "Temps par utilisateur", "New users": "Nouveaux utilisateurs",
-  "yesterday at this time": "hier à cette heure", "Users per hour, today": "Utilisateurs par heure, aujourd'hui",
-  "Local time of each user.": "Heure locale de chaque utilisateur.", "Users per day": "Utilisateurs par jour",
-  "Different people who opened the app.": "Personnes différentes qui ont ouvert l'app.", "Hour": "Heure", "Day": "Jour",
-  "today, so far": "aujourd'hui, jusqu'ici",
-  "in this period": "sur cette période", "Back the next day": "Revenus le lendemain", "Back within 7 days": "Revenus dans les 7 jours",
-  "Back within 30 days": "Revenus dans les 30 jours", "of": "sur", "Too early to tell": "Trop tôt pour le dire",
-  "Who comes back, week after week": "Qui revient, semaine après semaine",
-  "Each line is the users who arrived the same week, and the share of them seen again 1, 2, 3… weeks later.":
-    "Chaque ligne réunit les utilisateurs arrivés la même semaine, puis la part revue 1, 2, 3… semaines plus tard.",
-  "Arrived": "Arrivés", "week": "semaine", "Week of": "Semaine du", "came back": "revenus", "Week": "Semaine",
-  "Time per active day": "Temps par jour d'utilisation", "per user": "par utilisateur", "Typical visit": "Visite typique", "half are shorter, half longer": "la moitié sont plus courtes",
-  "Active days": "Jours d'utilisation", "How often they come": "À quelle fréquence ils viennent",
-  "Number of days each user opened the app in the period.": "Nombre de jours où chaque utilisateur a ouvert l'app sur la période.",
-  "day": "jour", "days": "jours", "or more": "ou plus", "When they use it": "Quand ils l'utilisent", "Time spent, in the local time of each user.": "Temps passé, à l'heure locale de chaque utilisateur.",
-  "less": "moins", "more": "plus", "Devices": "Appareils", "Users by device": "Utilisateurs par appareil", "Time spent by device": "Temps passé par appareil",
-  "only": "seul", "both": "les deux", "Other": "Autres", "Versions": "Versions", "Countries": "Pays", "Models": "Modèles",
-  "A user of several versions counts in each.": "Un utilisateur de plusieurs versions compte dans chacune.",
-  "Where they are, from the settings of the device.": "D'après les réglages de l'appareil.",
-  "Screens": "Écrans", "Seen by the most users first.": "Du plus au moins d'utilisateurs.", "Actions": "Actions",
-  "What the app reports beyond screens, with its details.": "Ce que l'app signale en plus des écrans, avec le détail.",
-  "Name": "Nom", "Views": "Vues", "Time": "Temps", "Times": "Fois", "Table": "Voir le tableau",
-  "No data for these filters.": "Aucune donnée pour ces filtres.",
-  "Fewer than 5 users: widen the filters.": "Moins de 5 utilisateurs : élargissez les filtres.",
-  "The numbers could not be loaded.": "Les chiffres n'ont pas pu être chargés.", "Try again": "Réessayer",
-  "Only users who share their statistics. Groups of fewer than 5 users are under “Other”.":
-    "Seulement les utilisateurs qui partagent leurs statistiques. Les groupes de moins de 5 utilisateurs sont sous « Autres ».",
-  "This account cannot see this app. If its access has just changed, sign out and sign in again.": "Ce compte ne peut pas voir cette app. Si ses droits viennent de changer, déconnecte-toi puis reconnecte-toi.",
+  "Reports": "Rapports", "Invented data": "Données inventées",
+  "Overview": "Vue d'ensemble", "Retention": "Fidélisation", "Engagement": "Engagement",
+  "App": "Application", "Period": "Période", "Last 7 days": "7 derniers jours", "Last 30 days": "30 derniers jours", "Last 90 days": "90 derniers jours",
+  "Install source": "Source d'installation", "App version": "Version de l'application", "Country": "Pays", "Device category": "Catégorie d'appareil", "Device model": "Modèle de l'appareil",
+  "Development": "Développement", "Phone": "Téléphone", "Tablet": "Tablette", "Other": "Autres",
+  "Active users": "Utilisateurs actifs", "New users": "Nouveaux utilisateurs", "Sessions": "Sessions", "Average engagement time": "Durée d'engagement moyenne",
+  "users": "utilisateurs", "user": "utilisateur", "yesterday at this time": "hier à cette heure", "today, so far": "aujourd'hui, jusqu'ici",
+  "Active users per day": "Utilisateurs actifs par jour", "People who opened the app, each counted once a day.": "Personnes qui ont ouvert l'application, comptées une fois par jour.",
+  "Active users per hour, today": "Utilisateurs actifs par heure, aujourd'hui", "Local time of each user.": "Heure locale de chaque utilisateur.", "Day": "Jour", "Hour": "Heure",
+  "in this period": "sur cette période", "Retention, next day": "Fidélisation le lendemain", "Retention, within 7 days": "Fidélisation sous 7 jours", "Retention, within 30 days": "Fidélisation sous 30 jours",
+  "of": "sur", "Not enough days yet": "Pas encore assez de jours",
+  "User retention by cohort": "Fidélisation des utilisateurs par cohorte",
+  "A cohort is the new users of one week. Each column is the share of them active 1, 2, 3… weeks later.":
+    "Une cohorte réunit les nouveaux utilisateurs d'une même semaine. Chaque colonne donne la part encore active 1, 2, 3… semaines plus tard.",
+  "Cohort, week of": "Cohorte, semaine du", "week": "semaine", "returning users": "utilisateurs connus",
+  "Average engagement time per active day": "Durée d'engagement moyenne par jour actif", "Median engagement time per session": "Durée d'engagement médiane par session",
+  "per user": "par utilisateur", "half are shorter, half longer": "la moitié sont plus courtes", "Active days": "Jours actifs",
+  "Active days per user": "Jours actifs par utilisateur", "How many days each user opened the app in the period.": "Nombre de jours où chaque utilisateur a ouvert l'application sur la période.",
+  "day": "jour", "days": "jours", "or more": "ou plus",
+  "Active users by device category": "Utilisateurs actifs par catégorie d'appareil", "Engagement time by device category": "Durée d'engagement par catégorie d'appareil", "only": "seul",
+  "Engagement time by day and hour": "Durée d'engagement par jour et par heure", "less": "moins", "more": "plus",
+  "Active users. A user of several versions counts in each.": "Utilisateurs actifs. Un utilisateur de plusieurs versions compte dans chacune.",
+  "Active users. From the region set on the device.": "Utilisateurs actifs. D'après la région réglée sur l'appareil.",
+  "Screens": "Écrans", "Events": "Événements", "Screen name": "Nom de l'écran", "Event name": "Nom de l'événement", "Views": "Vues", "Engagement time": "Durée d'engagement", "Event count": "Nombre d'événements",
+  "Most active users first.": "Classés par nombre d'utilisateurs actifs.", "With their event parameters.": "Avec leurs paramètres d'événement.", "Table": "Voir le tableau",
+  "No data available": "Aucune donnée disponible",
+  "Data threshold: fewer than 5 users. Widen the filters.": "Seuil de données : moins de 5 utilisateurs. Élargissez les filtres.",
+  "The report could not be loaded.": "Le rapport n'a pas pu être chargé.", "Try again": "Réessayer",
+  "Only users who share their statistics are counted. Data threshold: groups of fewer than 5 users are under “Other”.":
+    "Seuls les utilisateurs qui partagent leurs statistiques sont comptés. Seuil de données : les groupes de moins de 5 utilisateurs sont sous « Autres ».",
+  "This account cannot see this app. If its access has just changed, sign out and sign in again.": "Ce compte n'a pas accès à cette application. Si ses droits viennent de changer, déconnectez-vous puis reconnectez-vous.",
   "Add Face ID or Touch ID": "Ajouter Face ID ou Touch ID", "Sign out": "Se déconnecter",
-  "App": "App", "Period": "Période", "Development": "Développement", "Phone": "Téléphone", "Tablet": "Tablette", "users": "utilisateurs", "user": "utilisateur",
 };
 const locale = navigator.language || "en";
 const french = locale.startsWith("fr");
 const t = (text) => (french && FR[text]) || text;
 const LABELS = { dev: t("Development"), testflight: "TestFlight", appstore: "App Store", play: "Google Play", iphone: "iPhone", ipad: "iPad", mac: "Mac", vision: "Vision Pro", phone: t("Phone"), tablet: t("Tablet") };
 
-const VIEWS = { today: "Today", return: "Return", time: "Time", features: "Features" };
-const FILTERS = { channel: "Channel", version: "Version", country: "Country", device: "Device" };
+const VIEWS = { today: "Overview", return: "Retention", time: "Engagement", features: "Events" };
+const FILTERS = { channel: "Install source", version: "App version", country: "Country", device: "Device category" };
 const state = { view: "today", days: "30" };
 for (const [name, value] of new URLSearchParams(location.hash.slice(1))) if (name === "app" || name in FILTERS || name in state) state[name] = value;
 if (!(state.view in VIEWS)) state.view = "today";
@@ -166,29 +166,29 @@ const views = {
     const before = (value) => `${value} ${t("yesterday at this time")}`;
     const last = data.days.length - 1;
     return [
-      tiles(tile("Users", number(today.users), before(number(yesterday.users))), tile("Visits", number(today.visits), before(number(yesterday.visits))),
-        tile("Time per user", duration(each(today)), before(duration(each(yesterday)))), tile("New users", number(today.new), before(number(yesterday.new)))),
-      card("Users per day", "Different people who opened the app.",
+      tiles(tile("Active users", number(today.users), before(number(yesterday.users))), tile("Sessions", number(today.visits), before(number(yesterday.visits))),
+        tile("Average engagement time", duration(each(today)), before(duration(each(yesterday)))), tile("New users", number(today.new), before(number(yesterday.new)))),
+      card("Active users per day", "People who opened the app, each counted once a day.",
         columns(data.days.map((d, i) => ({ value: d.users, unfinished: i === last, full: i === last ? `${longDate(d.day)}, ${t("today, so far")}` : longDate(d.day), tick: (last - i) % 7 === 0 ? date(d.day) : "" }))),
-        asTable(table(["Day", "Users"], data.days.toReversed().map((d) => [longDate(d.day), number(d.users)])))),
-      card("Users per hour, today", "Local time of each user.",
+        asTable(table(["Day", "Active users"], data.days.toReversed().map((d) => [longDate(d.day), number(d.users)])))),
+      card("Active users per hour, today", "Local time of each user.",
         columns(data.hours.map((n, h) => ({ value: n, full: `${h} h – ${h + 1} h`, tick: h % 6 === 0 ? `${h} h` : "" }))),
-        asTable(table(["Hour", "Users"], data.hours.map((n, h) => [`${h} h`, number(n)])))),
+        asTable(table(["Hour", "Active users"], data.hours.map((n, h) => [`${h} h`, number(n)])))),
     ];
   },
 
   return(data) {
     if (!data.new) return null;
-    const names = { 1: "Back the next day", 7: "Back within 7 days", 30: "Back within 30 days" };
+    const names = { 1: "Retention, next day", 7: "Retention, within 7 days", 30: "Retention, within 30 days" };
     const count = Math.max(...data.weeks.map((w) => w.after.length));
     return [
       tiles(tile("New users", number(data.new), t("in this period")),
-        data.within.map((w) => (w.of ? tile(names[w.days], percent(w.returned, w.of), `${number(w.returned)} ${t("of")} ${number(w.of)}`) : tile(names[w.days], "–", t("Too early to tell"))))),
-      card("Who comes back, week after week", "Each line is the users who arrived the same week, and the share of them seen again 1, 2, 3… weeks later.",
+        data.within.map((w) => (w.of ? tile(names[w.days], percent(w.returned, w.of), `${number(w.returned)} ${t("of")} ${number(w.of)}`) : tile(names[w.days], "–", t("Not enough days yet"))))),
+      card("User retention by cohort", "A cohort is the new users of one week. Each column is the share of them active 1, 2, 3… weeks later.",
         el("div", { class: "scroll" }, el("table", { class: "heat cohorts" },
-          el("thead", {}, el("tr", {}, el("th", { class: "first" }, t("Week of")), el("th", { class: "second" }, t("Arrived")), Array.from({ length: count }, (_, i) => el("th", {}, `+${i + 1}`)))),
+          el("thead", {}, el("tr", {}, el("th", { class: "first" }, t("Cohort, week of")), el("th", { class: "second" }, t("New users")), Array.from({ length: count }, (_, i) => el("th", {}, `+${i + 1}`)))),
           el("tbody", {}, data.weeks.map((w) => el("tr", {}, el("th", { scope: "row" }, date(w.week)), el("th", {}, number(w.new)),
-            w.after.map((a, i) => (a.of ? hint(el("td", { class: `l${level(a.returned / a.of)}`, tabindex: "0" }, percent(a.returned, a.of)), `${number(a.returned)} ${t("of")} ${number(a.of)} ${t("came back")}`, `${t("Week of")} ${date(w.week)}, +${i + 1} ${t("week")}${i ? "s" : ""}`) : el("td", {})))))))),
+            w.after.map((a, i) => (a.of ? hint(el("td", { class: `l${level(a.returned / a.of)}`, tabindex: "0" }, percent(a.returned, a.of)), `${number(a.returned)} ${t("of")} ${number(a.of)} ${t("returning users")}`, `${t("Cohort, week of")} ${date(w.week)}, +${i + 1} ${t("week")}${i ? "s" : ""}`) : el("td", {})))))))),
         scale("0", "100 %")),
     ];
   },
@@ -203,35 +203,35 @@ const views = {
     const color = (kinds) => (kinds.length > 1 ? 3 : { iphone: 1, phone: 1, ipad: 2, tablet: 2 }[kinds[0]] ?? 4);
     const hours = Array.from({ length: 24 }, (_, h) => h);
     return [
-      tiles(tile("Users", number(data.users), `${number(data.visits)} ${t("Visits").toLowerCase()}`), tile("Time per active day", duration(data.secondsPerActiveDay), t("per user")),
-        tile("Typical visit", duration(data.medianVisit), t("half are shorter, half longer")), tile("Active days", number(data.activeDays), t("per user"))),
-      half(card("How often they come", "Number of days each user opened the app in the period.",
+      tiles(tile("Active users", number(data.users), `${number(data.visits)} ${t("Sessions").toLowerCase()}`), tile("Average engagement time per active day", duration(data.secondsPerActiveDay), t("per user")),
+        tile("Median engagement time per session", duration(data.medianVisit), t("half are shorter, half longer")), tile("Active days", number(data.activeDays), t("per user"))),
+      half(card("Active days per user", "How many days each user opened the app in the period.",
         columns(data.frequency.map((f) => ({ value: f.users, full: range(f), tick: f.to === null ? `${f.from}+` : f.from === f.to ? `${f.from}` : `${f.from}–${f.to}` }))),
-        asTable(table(["Active days", "Users"], data.frequency.map((f) => [range(f), number(f.users)]))))),
-      half(card("Devices", "",
-        split("Users by device", data.devices.map((d) => ({ name: d.kinds.length > 1 ? d.kinds.toReversed().map(kind).join(" + ") : `${kind(d.kinds[0])} ${t("only")}`, value: d.users, text: people(d.users), color: color(d.kinds) }))),
-        data.deviceSeconds.some((d) => d.seconds) ? split("Time spent by device", data.deviceSeconds.map((d) => ({ name: kind(d.kind), value: d.seconds, text: duration(d.seconds), color: color([d.kind]) }))) : null,
-        asTable(table(["Devices", "Users"], data.devices.map((d) => [d.kinds.toReversed().map(kind).join(" + "), number(d.users)])), table(["Devices", "Time"], data.deviceSeconds.map((d) => [kind(d.kind), duration(d.seconds)]))))),
-      card("When they use it", "Time spent, in the local time of each user.",
+        asTable(table(["Active days", "Active users"], data.frequency.map((f) => [range(f), number(f.users)]))))),
+      half(card("Device category", "",
+        split("Active users by device category", data.devices.map((d) => ({ name: d.kinds.length > 1 ? d.kinds.toReversed().map(kind).join(" + ") : `${kind(d.kinds[0])} ${t("only")}`, value: d.users, text: people(d.users), color: color(d.kinds) }))),
+        data.deviceSeconds.some((d) => d.seconds) ? split("Engagement time by device category", data.deviceSeconds.map((d) => ({ name: kind(d.kind), value: d.seconds, text: duration(d.seconds), color: color([d.kind]) }))) : null,
+        asTable(table(["Device category", "Active users"], data.devices.map((d) => [d.kinds.toReversed().map(kind).join(" + "), number(d.users)])), table(["Device category", "Engagement time"], data.deviceSeconds.map((d) => [kind(d.kind), duration(d.seconds)]))))),
+      card("Engagement time by day and hour", "Local time of each user.",
         el("table", { class: "heat hours" }, el("tbody", {}, data.grid.map((row, d) => el("tr", {}, el("th", { scope: "row", class: "first" }, weekday(d, "short")),
           row.map((s, h) => hint(el("td", { class: `l${level(s / top)}` }), duration(s), `${weekday(d, "long")}, ${h} h – ${h + 1} h`))))),
           el("tfoot", { "aria-hidden": "true" }, el("tr", {}, el("th", { class: "first" }), hours.filter((h) => h % 6 === 0).map((h) => el("th", { colspan: "6", style: "text-align:left" }, `${h} h`))))),
         scale(t("less"), t("more")),
         asTable(table(["Hour", ...data.grid.map((_, d) => weekday(d, "short"))], hours.map((h) => [`${h} h`, ...data.grid.map((row) => duration(row[h]))])))),
-      half(card("Versions", "A user of several versions counts in each.", ranked(data.versions, String))),
-      half(card("Countries", "Where they are, from the settings of the device.", ranked(data.countries, country))),
-      card("Models", "", ranked(data.models, (m) => MODELS[m] ?? m)),
+      half(card("App version", "Active users. A user of several versions counts in each.", ranked(data.versions, String))),
+      half(card("Country", "Active users. From the region set on the device.", ranked(data.countries, country))),
+      card("Device model", "Active users", ranked(data.models, (m) => MODELS[m] ?? m)),
     ];
   },
 
   features(data) {
     if (!data.users) return null;
-    const list = (heads, rows) => el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, t("Name")), el("th", { "aria-hidden": "true" }), heads.map((h) => el("th", { class: "number" }, t(h))))), el("tbody", {}, rows)));
+    const list = (name, heads, rows) => el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, t(name)), el("th", { "aria-hidden": "true" }), heads.map((h) => el("th", { class: "number" }, t(h))))), el("tbody", {}, rows)));
     const line = (row, cells, className) => el("tr", { class: className }, el("td", { class: "name" }, words(row.name)), bar(row.users, data.users), cells.map((c) => el("td", { class: "number" }, c)));
     const who = (row) => [number(row.users), el("span", { class: "share" }, ` (${percent(row.users, data.users)})`)];
     return [
-      card("Screens", "Seen by the most users first.", list(["Users", "Views", "Time"], data.screens.map((s) => line(s, [who(s), number(s.views), duration(s.seconds)])))),
-      data.events.length ? card("Actions", "What the app reports beyond screens, with its details.", list(["Users", "Times"], data.events.flatMap((e) => [
+      card("Screens", "Most active users first.", list("Screen name", ["Active users", "Views", "Engagement time"], data.screens.map((s) => line(s, [who(s), number(s.views), duration(s.seconds)])))),
+      data.events.length ? card("Events", "With their event parameters.", list("Event name", ["Active users", "Event count"], data.events.flatMap((e) => [
         line(e, [who(e), number(e.count)]),
         ...e.params.flatMap((p) => p.values.map((v) => line({ ...v, name: `${p.name} : ${v.name}` }, [who(v), number(v.count)], "value-row")))]))) : null,
     ].filter(Boolean);
@@ -251,7 +251,7 @@ function change(changes) {
 }
 
 function controls(answer) {
-  document.querySelector("h1").textContent = `${t("Usage of")} ${answer.app}`;
+  document.querySelector("h1").textContent = `${t("Reports")} · ${answer.app}`;
   const invented = document.getElementById("invented");
   invented.hidden = !answer.invented;
   invented.textContent = t("Invented data");
@@ -296,7 +296,7 @@ async function load() {
     answer = await response.json();
   } catch {
     if (request === latest) {
-      message("The numbers could not be loaded.", el("p", {}, el("button", { type: "button", onclick: load }, t("Try again"))));
+      message("The report could not be loaded.", el("p", {}, el("button", { type: "button", onclick: load }, t("Try again"))));
       main.classList.remove("loading");
     }
     return;
@@ -306,7 +306,7 @@ async function load() {
   controls(answer);
   const content = answer.few ? null : views[answer.view](answer.data);
   if (content) main.replaceChildren(...content);
-  else message(answer.few ? "Fewer than 5 users: widen the filters." : "No data for these filters.");
+  else message(answer.few ? "Data threshold: fewer than 5 users. Widen the filters." : "No data available");
   main.classList.remove("loading");
 }
 
@@ -315,5 +315,5 @@ document.getElementById("account").replaceChildren(...[["Add Face ID or Touch ID
 fetch("config.json").then((r) => r.json()).then((c) => { document.getElementById("account").hidden = !c.signIn; }).catch(() => {});
 document.documentElement.lang = french ? "fr" : "en";
 document.getElementById("filters").addEventListener("submit", (event) => event.preventDefault());
-document.querySelector("footer p").textContent = t("Only users who share their statistics. Groups of fewer than 5 users are under “Other”.");
+document.querySelector("footer p").textContent = t("Only users who share their statistics are counted. Data threshold: groups of fewer than 5 users are under “Other”.");
 load();
