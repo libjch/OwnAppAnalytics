@@ -77,8 +77,12 @@ The `Endpoint` output is the address to use in the app, and `Page` is your priva
 account for each person who may read it. They receive an email, and can then use Face ID or Touch ID.
 
 ```bash
-aws cognito-idp admin-create-user --user-pool-id <UserPoolId> --username you@example.com --desired-delivery-mediums EMAIL --user-attributes Name=email,Value=you@example.com Name=email_verified,Value=true
+./account.sh you@example.com all
+./account.sh colleague@example.com my-app other-app
 ```
+
+An account sees the apps given here and no other, and nothing if none is given. Run it again to change them: the new
+access applies at the next sign-in, 12 hours later at most.
 
 ### Your own addresses
 

@@ -37,6 +37,10 @@ class Refused(Exception):
     pass
 
 
+class Forbidden(Exception):
+    pass
+
+
 @functools.cache
 def table():
     import boto3
@@ -288,10 +292,26 @@ def view_features(batches: list[dict]) -> dict:
 # MARK: Report
 
 
-def report(query: dict, now: int) -> dict:
-    app, view = query.get("app") or os.environ["APPS"].split(",")[0], query.get("view", "today")
-    if app not in os.environ["APPS"].split(",") or view not in ("today", "return", "time", "features"):
-        raise Refused("unknown app or view")
+def visible_apps(event: dict) -> list[str]:
+    """The apps this account may see: those whose name is one of its groups, or all with the group "all"."""
+    apps = os.environ["APPS"].split(",")
+    # On this computer only (server/local.sh), there is no sign-in.
+    if not os.environ.get("SIGN_IN_URL"):
+        return apps
+    claims = event.get("requestContext", {}).get("authorizer", {}).get("jwt", {}).get("claims", {})
+    # API Gateway writes the list as "[a b]".
+    groups = claims.get("cognito:groups", "").strip("[]").split()
+    return apps if "all" in groups else [app for app in apps if app in groups]
+
+
+def report(query: dict, now: int, apps: list[str]) -> dict:
+    if not apps:
+        raise Forbidden("no app for this account")
+    app, view = query.get("app") or apps[0], query.get("view", "today")
+    if app not in apps:
+        raise Forbidden("not an app of this account")
+    if view not in ("today", "return", "time", "features"):
+        raise Refused("unknown view")
     try:
         period, offset = int(query.get("days", 30)), int(query.get("utcOffset", 0))
     except ValueError:
@@ -303,7 +323,7 @@ def report(query: dict, now: int) -> dict:
     days = [today - datetime.timedelta(days=n) for n in reversed(range(30 if view == "today" else period))]
 
     users = Users(read_users(app, now))
-    answer = {"apps": os.environ["APPS"].split(","), "app": app, "view": view, "choices": users.choices(),
+    answer = {"apps": apps, "app": app, "view": view, "choices": users.choices(),
               "from": days[0].isoformat(), "to": today.isoformat()}
     if view == "return":
         count = len(users.matching(filters))
@@ -337,8 +357,10 @@ def handler(event, context):
             return _answer(200, json.dumps({"signIn": os.environ.get("SIGN_IN_URL"), "client": os.environ.get("SIGN_IN_CLIENT")}))
         if path != "/v1/report":
             return _answer(404, json.dumps({"error": "not found"}))
-        result = report(event.get("queryStringParameters") or {}, int(time.time()))
+        result = report(event.get("queryStringParameters") or {}, int(time.time()), visible_apps(event))
         return _answer(200, json.dumps(result))
+    except Forbidden as forbidden:
+        return _answer(403, json.dumps({"error": str(forbidden)}))
     except Refused as refused:
         return _answer(400, json.dumps({"error": str(refused)}))
     except Exception as error:

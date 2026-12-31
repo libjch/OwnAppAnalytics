@@ -1,6 +1,7 @@
 """The numbers of the page, on small groups counted by hand. No database."""
 
 import datetime
+import json
 import os
 import unittest
 from unittest import mock
@@ -47,7 +48,7 @@ class ReportTests(unittest.TestCase):
 
         with (mock.patch.dict(os.environ, ENV), mock.patch.object(report, "read_users", lambda app, now: list(records)),
               mock.patch.object(report, "read_batches", read)):
-            return report.report({"app": "demo"} | query, NOW)
+            return report.report({"app": "demo"} | query, NOW, ["demo"])
 
     def test_today_compares_with_yesterday_at_the_same_time(self):
         data = self.ask([user("a", 1, 1), user("b", 0)], [
@@ -110,9 +111,24 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(self.ask([{"sk": "a", "erased": True}], view="return")["data"]["new"], 0)
 
     def test_answers_nothing_else(self):
-        for query in ({"app": "other"}, {"view": "users"}, {"days": "400"}, {"days": "x"}, {"utcOffset": "9999"}):
+        for query in ({"view": "users"}, {"days": "400"}, {"days": "x"}, {"utcOffset": "9999"}):
             with self.assertRaises(report.Refused):
                 self.ask(**query)
+
+    def test_an_account_sees_its_apps_only(self):
+        def ask(groups, **query):
+            claims = {"cognito:groups": groups} if groups else {}
+            return report.handler({"rawPath": "/v1/report", "queryStringParameters": query,
+                                   "requestContext": {"authorizer": {"jwt": {"claims": claims}}}}, None)
+        with mock.patch.dict(os.environ, {"APPS": "one,two,three", "SIGN_IN_URL": "https://sign-in"}), \
+                mock.patch.object(report, "read_batches", return_value=[]), mock.patch.object(report, "read_users", return_value=[]):
+            for groups, apps in {"[all]": ["one", "two", "three"], "[two]": ["two"], "[three one other]": ["one", "three"]}.items():
+                answer = json.loads(ask(groups)["body"])
+                self.assertEqual((answer["apps"], answer["app"]), (apps, apps[0]))
+            # No group, a group that is not an app, another app than its own.
+            for groups, app in ((None, "one"), ("[other]", "one"), ("[two]", "one"), ("[one-more]", "one")):
+                self.assertEqual(ask(groups, app=app)["statusCode"], 403)
+                self.assertNotIn("apps", ask(groups, app=app)["body"])
 
     def test_page_files(self):
         for path in (*report.FILES, "/config.json"):

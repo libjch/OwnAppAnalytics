@@ -34,6 +34,7 @@ const FR = {
   "The numbers could not be loaded.": "Les chiffres n'ont pas pu être chargés.", "Try again": "Réessayer",
   "Only users who share their statistics. Groups of fewer than 5 users are under “Other”.":
     "Seulement les utilisateurs qui partagent leurs statistiques. Les groupes de moins de 5 utilisateurs sont sous « Autres ».",
+  "This account cannot see this app. If its access has just changed, sign out and sign in again.": "Ce compte ne peut pas voir cette app. Si ses droits viennent de changer, déconnecte-toi puis reconnecte-toi.",
   "Add Face ID or Touch ID": "Ajouter Face ID ou Touch ID", "Sign out": "Se déconnecter",
   "App": "App", "Period": "Période", "Development": "Développement", "Phone": "Téléphone", "Tablet": "Tablette", "users": "utilisateurs", "user": "utilisateur",
 };
@@ -287,6 +288,10 @@ async function load() {
     if (!headers) return;
     const response = await fetch(`v1/report?${new URLSearchParams({ ...state, utcOffset: -new Date().getTimezoneOffset() })}`, { headers });
     if (response.status === 401) return void (await access(true));
+    if (response.status === 403) {
+      message("This account cannot see this app. If its access has just changed, sign out and sign in again.");
+      return void main.classList.remove("loading");
+    }
     if (!response.ok) throw new Error(response.status);
     answer = await response.json();
   } catch {
