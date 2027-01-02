@@ -82,7 +82,7 @@ account for each person who may read it. They receive an email, and can then use
 ```
 
 An account sees the apps given here and no other, and nothing if none is given. Run it again to change them: the new
-access applies at the next sign-in, 12 hours later at most.
+access applies 12 hours later at most, or at once after signing out and in again. A browser stays signed in for 30 days.
 
 ### Your own addresses
 

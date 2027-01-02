@@ -259,7 +259,9 @@ Resources:
         - [!Sub "https://${PageApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/"]
       AccessTokenValidity: 12
       IdTokenValidity: 12
-      TokenValidityUnits: {AccessToken: hours, IdToken: hours}
+      # A browser stays signed in this long. Accounts and their groups are checked again at each renewal of the access token.
+      RefreshTokenValidity: 30
+      TokenValidityUnits: {AccessToken: hours, IdToken: hours, RefreshToken: days}
 
   SignInStyle:
     Type: AWS::Cognito::ManagedLoginBranding
