@@ -41,8 +41,8 @@ sent, and sent again unchanged until the server answers, so that it is stored on
 
 ## Page
 
-- Computed on request, in the time zone of each user. The answer contains groups, never a user or an identifier.
-- Groups of fewer than 5 users are shown together, except among testers.
+- Computed on request, in the time zone of each user. The answer contains counts, never an identifier.
+- There is no data threshold: a version, a country or a model with a single user is shown by name. Give access to the page accordingly.
 - The files of the page are public and contain no number. The report needs a Cognito token, checked by API Gateway.
 - Past a few thousand users per day, prepare totals each night, or export the table to S3 and query it with DuckDB or
   Athena. Nothing is lost by waiting: a full read of the table is enough to start.

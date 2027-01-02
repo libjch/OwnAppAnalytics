@@ -31,10 +31,8 @@ const FR = {
   "Screens": "Écrans", "Events": "Événements", "Screen name": "Nom de l'écran", "Event name": "Nom de l'événement", "Views": "Vues", "Engagement time": "Durée d'engagement", "Event count": "Nombre d'événements",
   "Most active users first.": "Classés par nombre d'utilisateurs actifs.", "With their event parameters.": "Avec leurs paramètres d'événement.", "Table": "Voir le tableau",
   "No data available": "Aucune donnée disponible",
-  "Data threshold: fewer than 5 users. Widen the filters.": "Seuil de données : moins de 5 utilisateurs. Élargissez les filtres.",
   "The report could not be loaded.": "Le rapport n'a pas pu être chargé.", "Try again": "Réessayer",
-  "Only users who share their statistics are counted. Data threshold: groups of fewer than 5 users are under “Other”.":
-    "Seuls les utilisateurs qui partagent leurs statistiques sont comptés. Seuil de données : les groupes de moins de 5 utilisateurs sont sous « Autres ».",
+  "Only users who share their statistics are counted.": "Seuls les utilisateurs qui partagent leurs statistiques sont comptés.",
   "This account cannot see this app. If its access has just changed, sign out and sign in again.": "Ce compte n'a pas accès à cette application. Si ses droits viennent de changer, déconnectez-vous puis reconnectez-vous.",
   "Add Face ID or Touch ID": "Ajouter Face ID ou Touch ID", "Sign out": "Se déconnecter",
 };
@@ -304,9 +302,9 @@ async function load() {
   // A later choice has already been made.
   if (request !== latest) return;
   controls(answer);
-  const content = answer.few ? null : views[answer.view](answer.data);
+  const content = views[answer.view](answer.data);
   if (content) main.replaceChildren(...content);
-  else message(answer.few ? "Data threshold: fewer than 5 users. Widen the filters." : "No data available");
+  else message("No data available");
   main.classList.remove("loading");
 }
 
@@ -315,5 +313,5 @@ document.getElementById("account").replaceChildren(...[["Add Face ID or Touch ID
 fetch("config.json").then((r) => r.json()).then((c) => { document.getElementById("account").hidden = !c.signIn; }).catch(() => {});
 document.documentElement.lang = french ? "fr" : "en";
 document.getElementById("filters").addEventListener("submit", (event) => event.preventDefault());
-document.querySelector("footer p").textContent = t("Only users who share their statistics are counted. Data threshold: groups of fewer than 5 users are under “Other”.");
+document.querySelector("footer p").textContent = t("Only users who share their statistics are counted.");
 load();

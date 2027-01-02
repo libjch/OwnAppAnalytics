@@ -1,8 +1,8 @@
 """OwnAppAnalytics, reading side: the private page and the numbers it shows. Read-only.
 
 Everything is computed on request from the batches of the days asked for and from the user records. The answer contains
-groups, never a user or an identifier. The gateway lets /v1/report through only with a token of the user pool; the files
-of the page are public and contain no number.
+counts, never an identifier; a group can be a single user. The gateway lets /v1/report through only with a token of the
+user pool; the files of the page are public and contain no number.
 """
 
 import collections
@@ -26,9 +26,6 @@ FILES = {"/": ("index.html", "text/html"), "/page.js": ("page.js", "text/javascr
          "/page.css": ("page.css", "text/css")}
 PERIODS = (7, 30, 90)
 FILTERS = ("channel", "version", "country", "device")
-# Below this number of users a group could be a person: it goes to "other", except among testers.
-SMALL = 5
-TESTERS = {"dev", "testflight"}
 AUTOMATIC = {"session_start", "screen_view", "user_engagement"}
 FREQUENCIES = ((1, 1), (2, 3), (4, 7), (8, 14), (15, None))
 
@@ -123,17 +120,11 @@ class Users:
                 if all(value in self.values(user, name) for name, value in filters.items())]
 
     def choices(self) -> dict[str, list[str]]:
-        """What each filter offers: only groups large enough."""
+        """What each filter offers."""
         result = {}
         for name in FILTERS:
-            counts, testers = collections.Counter(), set()
-            for user in self.all.values():
-                for value in self.values(user, name):
-                    counts[value] += 1
-                    if user.get("channel") in TESTERS:
-                        testers.add(value)
-            allowed = {v for v, n in counts.items() if n >= SMALL or v in testers or name in ("channel", "device")}
-            result[name] = sorted(allowed, key=_version_key, reverse=True) if name == "version" else sorted(allowed)
+            values = {value for user in self.all.values() for value in self.values(user, name)}
+            result[name] = sorted(values, key=_version_key, reverse=True) if name == "version" else sorted(values)
         return result
 
 
@@ -144,11 +135,10 @@ def _version_key(version: str) -> list:
 # MARK: Views
 
 
-def _groups(members: dict[str, set], filters: dict, limit: int = 8) -> list[dict]:
-    """Users per group, largest first; small groups and the tail together, under no name."""
-    keep_small = filters.get("channel") in TESTERS
+def _groups(members: dict[str, set], limit: int = 8) -> list[dict]:
+    """Users per group, largest first; those after the limit together, under no name."""
     ranked = sorted(members.items(), key=lambda pair: (-len(pair[1]), pair[0]))
-    shown = [name for name, users in ranked if keep_small or len(users) >= SMALL][:limit]
+    shown = [name for name, _ in ranked[:limit]]
     rest = set().union(*(users for name, users in ranked if name not in shown))
     rows = [{"name": name, "users": len(members[name])} for name in shown]
     return rows + ([{"name": None, "users": len(rest)}] if rest else [])
@@ -214,7 +204,7 @@ def view_return(users: Users, filters: dict, days: list[datetime.date]) -> dict:
     }
 
 
-def view_time(batches: list[dict], filters: dict) -> dict:
+def view_time(batches: list[dict]) -> dict:
     active, visits = collections.defaultdict(set), collections.Counter()
     grid = [[0] * 24 for _ in range(7)]
     devices, device_seconds = collections.defaultdict(set), collections.Counter()
@@ -247,9 +237,9 @@ def view_time(batches: list[dict], filters: dict) -> dict:
         "grid": grid,
         "devices": [{"kinds": kinds.split("+"), "users": n} for kinds, n in sets.most_common()],
         "deviceSeconds": [{"kind": kind, "seconds": n} for kind, n in device_seconds.most_common()],
-        "versions": _groups(who["version"], filters),
-        "countries": _groups(who["country"], filters),
-        "models": _groups(who["model"], filters),
+        "versions": _groups(who["version"]),
+        "countries": _groups(who["country"]),
+        "models": _groups(who["model"]),
     }
 
 
@@ -326,16 +316,12 @@ def report(query: dict, now: int, apps: list[str]) -> dict:
     answer = {"apps": apps, "app": app, "view": view, "choices": users.choices(),
               "from": days[0].isoformat(), "to": today.isoformat()}
     if view == "return":
-        count = len(users.matching(filters))
         result = view_return(users, filters, days)
     else:
         batches = [batch | {"user": users.person(batch["user"])} for batch in read_batches(app, days, now)
                    if all(batch["context"].get(name) == value for name, value in filters.items())]
-        count = len({batch["user"] for batch in batches})
         result = (view_today(batches, users, filters, days, now) if view == "today"
-                  else view_time(batches, filters) if view == "time" else view_features(batches))
-    if filters.keys() - {"channel"} and filters.get("channel") not in TESTERS and 0 < count < SMALL:
-        return answer | {"few": True}
+                  else view_time(batches) if view == "time" else view_features(batches))
     return answer | {"data": result}
 
 

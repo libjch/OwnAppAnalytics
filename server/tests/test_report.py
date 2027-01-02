@@ -98,14 +98,17 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(data["events"], [{"name": "share", "users": 1, "count": 2, "params": [
             {"name": "format", "values": [{"name": "gpx", "users": 1, "count": 2}]}]}])
 
-    def test_small_groups_have_no_name(self):
+    def test_every_group_has_its_name(self):
         batches = [batch(f"u{n}", 0, view()) for n in range(6)] + [batch("x", 0, view(), country="LU")]
-        self.assertEqual(self.ask([], batches, view="time")["data"]["countries"],
-                         [{"name": "BE", "users": 6}, {"name": None, "users": 1}])
-        self.assertTrue(self.ask([], batches, view="time", country="LU")["few"])
-        testers = [batch("x", 0, view(), country="LU", channel="testflight")]
-        self.assertEqual(self.ask([], testers, view="time", channel="testflight")["data"]["countries"],
-                         [{"name": "LU", "users": 1}])
+        answer = self.ask([], batches, view="time")
+        self.assertEqual(answer["data"]["countries"], [{"name": "BE", "users": 6}, {"name": "LU", "users": 1}])
+        self.assertEqual(self.ask([], batches, view="time", country="LU")["data"]["users"], 1)
+
+    def test_groups_after_the_eighth_are_together(self):
+        batches = [batch(f"u{n}", 0, view(), country=f"C{n}") for n in range(10)]
+        countries = self.ask([], batches, view="time")["data"]["countries"]
+        self.assertEqual(len(countries), 9)
+        self.assertEqual(countries[-1], {"name": None, "users": 2})
 
     def test_erased_users_are_not_counted(self):
         self.assertEqual(self.ask([{"sk": "a", "erased": True}], view="return")["data"]["new"], 0)
